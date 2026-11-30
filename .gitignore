@@ -1,0 +1,28 @@
+# Środowisko wirtualne Pythona
+.venv/
+venv/
+env/
+
+# Cache Pythona
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter Notebooki (brudnopisy i checkpointy)
+notebooks/
+*.ipynb
+.ipynb_checkpoints/
+
+# Lokalne zdjęcia testowe i wygenerowane wyniki
+data/raw/
+data/results/
+results/
+*.jpg
+*.jpeg
+*.png
+
+# Ustawienia IDE i pliki systemowe
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
