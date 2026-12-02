@@ -1,78 +1,65 @@
-# Detekcja wybranych obiektów o ustalonym i nieregularnym kształcie (PCPO 2026 — Temat 4)
+# Detekcja i śledzenie pojazdów na nagraniu wideo za pomocą GHT (PCPO 2026 — Temat 4)
 
-Projekt realizowany w ramach przedmiotu **Podstawy Cyfrowego Przetwarzania Obrazów**.  
-Celem projektu jest opracowanie i implementacja potoku detekcji wybranych obiektów na rzeczywistych obrazach o zróżnicowanych warunkach oświetleniowych (m.in. wielobarwne oświetlenie z dwóch lamp RGB, cienie, złożone tło) z wykorzystaniem klasycznych metod przetwarzania obrazów oraz **autorskiej implementacji Zgeneralizowanej Transformacji Hougha (GHT)**.
+Celem projektu jest opracowanie i implementacja klasycznego potoku detekcji oraz śledzenia samochodów na nagraniu wideo ze statycznej kamery (widok z wiaduktu) z wykorzystaniem filtracji krawędziowej oraz **autorskiej Zgeneralizowanej Transformacji Hougha (GHT)** opartej na tablicy *R-table*.
 
 ---
 
 ## 🎯 Założenia i cel projektu
 
-1. **Detekcja wieloetapowa:** Połączenie klasycznego wykrywania prymitywów geometrycznych (odcinki/okręgi) z detekcją obiektów o nieregularnym, ustalonym kształcie za pomocą **Zgeneralizowanej Transformacji Hougha (GHT)** opartej na tablicy *R-table*.
-2. **Odporność na trudne oświetlenie:** Przetwarzanie rzeczywistych zdjęć wykonanych w warunkach domowych przy zmiennym oświetleniu z dwóch źródeł RGB (eliminacja artefaktów wynikających z nierównomiernego rozkładu kanałów R, G, B).
-3. **Moduł autorski:** Własna implementacja budowy tablicy *R-table* oraz głosowania w przestrzeni akumulatorów $(x_c, y_c)$ (z opcjonalnym uwzględnieniem skali $s$ oraz obrotu $\theta$) w oparciu o kierunek gradientu $\varphi$.
+1. **Detekcja cech sylwetki pojazdu:** Dobór przestrzeni barw, wygładzania oraz progów detekcji krawędzi tak, aby na mapie krawędzi stabilnie zachować kluczowe elementy bryły samochodu (od linii dachu i słupków przedniej szyby po dolną krawędź zderzaka), minimalizując zbędny szum tła.
+2. **Wyodrębnienie właściwego kształtu (Moduł autorski GHT):** Własna implementacja budowy tablicy *R-table* oraz głosowania w przestrzeni akumulatorów $(x_c, y_c, s)$ na podstawie kąta gradientu $\varphi$. Algorytm odsiewa przypadkowe krawędzie sceny (pasy ruchu, strzałki na asfalcie, elementy tunelu/wiaduktu) i pozostawia wyłącznie obiekty zgodne geometrycznie ze wzorcem samochodu.
+3. **Wizualizacja na oryginalnym strumieniu wideo:** Rzutowanie zidentyfikowanych pojazdów (prostokąt / obrys wzorca) bezpośrednio na czyste, oryginalne klatki RGB oraz utrzymanie ciągłości detekcji przez kolejne klatki przejazdu.
 
 ---
 
 ## 🏗️ Architektura potoku przetwarzania (Pipeline)
 
-    [Obraz wejściowy RGB]
+    [Nagranie wideo .mp4 / Klatka RGB]
             │
             ▼
-    1. Pre-processing i adaptacja oświetlenia
-       (wybór kanału HSV / Lab, odszumianie Gaussa / bilateralne, wyrównanie tła)
+    1. Pre-processing i bazowa detekcja krawędzi (src/preprocessing.py)
+       (konwersja HSV / Lab, adaptacyjne wygładzanie Gaussa, Canny + Sobel: kąt gradientu φ)
             │
             ▼
-    2. Ekstrakcja krawędzi i gradientów
-       (operator Sobela: moduł G oraz kąt φ = atan2(Gy, Gx), detektor Canny'ego)
+    2. Autorska Zgeneralizowana Transformacja Hougha (src/ght_custom.py)
+       (R-table wzorca samochodu + głosowanie w akumulatorze (xc, yc, s) -> odsianie tła i zostawienie aut)
             │
             ▼
-    3. Detekcja Hougha (Moduł główny)
-       ├── Wariant A (Prymitywy): HoughLinesP / HoughCircles + filtracja geometryczna
-       └── Wariant B (Autorski GHT): R-table + głosowanie w akumulatorze (xc, yc, θ, s)
-            │
-            ▼
-    4. Post-processing i ewaluacja
-       (Non-Maximum Suppression w akumulatorze, rzutowanie obrysu wzorca na oryginał, metryki)
+    3. Wizualizacja na oryginale (src/visualisation.py)
+       (nałożenie prostokątów/obrysów zidentyfikowanych samochodów na czysty obraz RGB + zapis wideo)
 
 ---
 
-## 📁 Struktura repozytorium (może ulec zmianie)
+## 📁 Struktura repozytorium
 
     pcpo-object-detection/
     ├── data/
-    │   ├── templates/          # Czyste wzorce obiektów do budowy R-table
-    │   ├── raw/                # Surowe zdjęcia testowe (różne warunki oświetlenia RGB)
-    │   └── results/            # Wygenerowane obrazy wynikowe i mapy akumulatorów
+    │   ├── templates/          # maetiriały
     ├── src/
-    │   ├── preprocessing.py    # Konwersja przestrzeni barw (HSV/Lab), filtracja szumu i oświetlenia
-    │   ├── edges.py            # Wyznaczanie krawędzi (Canny) oraz kąta gradientu φ (Sobel)
-    │   ├── hough_primitives.py # Detekcja prostych/okręgów + filtracja geometryczna
-    │   ├── ght_custom.py       # AUTORSKI MODUŁ: generowanie R-table i głosowanie GHT
-    │   └── visualizer.py       # Nakładanie masek/obrysów na czysty obraz wejściowy i wizualizacja
+    │   ├── preprocessing.py    # Dobór kanału barw, filtracja szumu, Canny oraz kąt gradientu φ (Sobel) - M
+    │   ├── ght_custom.py       # budowa R-table, głosowanie GHT ze skalą s i filtracja maksimów - V
+    │   └── visualisation.py    # Rysowanie prostokątów/obrysów wykrytych aut na oryginalnym nagraniu RGB
     ├── notebooks/
-    │   └── experiments.ipynb   # Brudnopis do strojenia progów i testów na pojedynczych kadrach
-    ├── main.py                 # Główny skrypt uruchamiający cały potok przetwarzania
+    │   └── experiments.ipynb   # Brudnopis do empirycznego strojenia parametrów na wybranych kadrach (śmietnik)
+    ├── main.py                 # Główny skrypt spinający cały potok przetwarzania
     ├── requirements.txt        # Zależności projektu (opencv-python, numpy, matplotlib)
     └── README.md
 
 ---
 
-## 👥 Podział zadań w zespole (Workflow GitHub)
+## 👥 Podział zadań
 
 Każdy członek zespołu pracuje na własnym branchu (`feature/nazwa-modulu`) i wystawia Pull Request do `main`.
 
-* **Moduł 1: Zbiór danych i wzorce (`data/`)** — *w realizacji*
-  * Zebranie serii 15–20 zdjęć testowych w różnych konfiguracjach oświetlenia (światło dzienne, czerwone/niebieskie/mieszane z lamp RGB, różne kąty i tła).
-  * Przygotowanie czystych wzorców (masek konturowych) dla wybranych obiektów.
-* **Moduł 2: Pre-processing i krawędzie (`src/preprocessing.py`, `src/edges.py`)**
-  * Dobór przestrzeni barw (kanały V/S z HSV lub L z Lab) odpornej na silne zabarwienie światła RGB.
-  * Implementacja odszumiania (filtr Gaussa / bilateralny) i wyznaczanie mapy krawędzi oraz macierzy kątów gradientu $\varphi$.
-* **Moduł 3: Autorski silnik GHT (`src/ght_custom.py`)** — *w realizacji*
-  * Implementacja funkcji `build_r_table(template_edges, gradient_angles, ref_point)` zapisującej wektory $(r, \alpha)$ indeksowane skwantowanym kątem $\varphi$.
-  * Implementacja głosowania w tablicy akumulatorów i wyszukiwania maksimów lokalnych (NMS).
-* **Moduł 4: Wizualizacja, testy i sprawozdanie (`src/visualizer.py`, `main.py`)**
-  * Rysowanie obrysu dopasowanego wzorca oraz mapy cieplnej akumulatora.
-  * Porównanie skuteczności detekcji: surowy obraz `GRAY + Canny` vs pełny potok z adaptacją oświetlenia i filtracją.
+* **Moduł 1 (Zrealizowany — baza danych i podgląd klatek):**
+  * Podział nagrania wideo na pojedyncze klatki testowe (`cv2.VideoCapture`) oraz wstępna weryfikacja zachowania filtrów na kadrach z ruchu ulicznego.
+* **Moduł 2: Pre-processing i ekstrakcja krawędzi (`src/preprocessing.py`)**
+  * Wyznaczenie i zaimplementowanie parametrów filtracji (przestrzeń barw `Lab`/`HSV`, wygładzanie Gaussa, progi Canny'ego oraz kąt gradientu $\varphi = \text{atan2}(G_y, G_x)$) gwarantujących czytelny obrys samochodu (w tym linii zderzaka) gotowy pod głosowanie GHT.
+* **Moduł 3: Autorski silnik GHT (`src/ght_custom.py`)**
+  * Przygotowanie wzorca sylwetki pojazdu (`data/templates/`) i budowa tablicy *R-table*.
+  * Implementacja głosowania w przestrzeni akumulatorów $(x_c, y_c, s)$ oraz selekcja maksimów (NMS), tak aby z mapy krawędzi sceny odseparować wyłącznie samochody.
+* **Moduł 4: Wizualizacja i spięcie potoku (`src/visualisation.py`, `main.py`)**
+  * Rzutowanie wykrytych pozycji pojazdów na oryginalny obraz RGB (sygnalizacja prostokątem / obrysem) dla kolejnych klatek wideo oraz eksport gotowego pliku wynikowego `.mp4`.
 
 ---
 
@@ -80,18 +67,17 @@ Każdy członek zespołu pracuje na własnym branchu (`feature/nazwa-modulu`) i 
 
 ### 1. Klonowanie repozytorium i instalacja zależności
 
-    git clone <URL_REPOZYTORIUM>
+    git clone <repo-url>
     cd pcpo-object-detection
     python -m venv .venv
-    source venv/bin/activate  # Windows: .venv\Scripts\activate
+    source .venv/bin/activate  # Windows PowerShell: .\.venv\Scripts\Activate.ps1
     pip install -r requirements.txt
 
----
+
 
 ## 📋 Kamienie milowe (Checklista)
 
-- [ ] Wybór finalnego zestawu obiektów testowych i wykonanie serii zdjęć w pokoju (różne warianty oświetlenia RGB).
-- [ ] Działający pre-processing eliminujący wpływ kolorowego światła i szumu tła.
-- [ ] Działająca autorska tablica *R-table* i głosowanie GHT dla translacji $(x_c, y_c)$.
-- [ ] Rozszerzenie głosowania o rotację $\theta$ i skalę $s$ (opcjonalnie / dla wybranych kadrów).
-- [ ] Zestawienie wyników ilościowych (liczba poprawnych detekcji vs False Positives) do sprawozdania końcowego.
+- [x] Ekstrakcja klatek z nagrania wideo i wstępne testy filtracji krawędziowej.
+- [ ] Zamknięcie parametrów `preprocessing.py` (czytelne cechy auta od zderzaka wzwyż + macierz kątów $\varphi$).
+- [ ] Działająca autorska tablica *R-table* i głosowanie GHT w `ght_custom.py` (izolacja samych pojazdów ze sceny).
+- [ ] Nałożenie detekcji (prostokątów) na oryginalne nagranie wideo w `visualisation.py` i eksport klipu wynikowego.
