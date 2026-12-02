@@ -54,7 +54,7 @@ Każdy członek zespołu pracuje na własnym branchu (`feature/nazwa-modulu`) i 
 * **Moduł 1 (Zrealizowany — baza danych i podgląd klatek):**
   * Podział nagrania wideo na pojedyncze klatki testowe (`cv2.VideoCapture`) oraz wstępna weryfikacja zachowania filtrów na kadrach z ruchu ulicznego.
 * **Moduł 2: Pre-processing i ekstrakcja krawędzi (`src/preprocessing.py`)**
-  * Wyznaczenie i zaimplementowanie parametrów filtracji (przestrzeń barw `Lab`/`HSV`, wygładzanie Gaussa, progi Canny'ego oraz kąt gradientu $\varphi = \text{atan2}(G_y, G_x)$) gwarantujących czytelny obrys samochodu (w tym linii zderzaka) gotowy pod głosowanie GHT.
+  * Wyznaczenie i zaimplementowanie parametrów filtracji (przestrzeń barw `Lab`/`HSV`, wygładzanie Gaussa, progi Canny'ego oraz kąt gradientu φ = atan2(Gy, Gx) ) gwarantujących czytelny obrys samochodu (w tym linii zderzaka) gotowy pod głosowanie GHT.
 * **Moduł 3: Autorski silnik GHT (`src/ght_custom.py`)**
   * Przygotowanie wzorca sylwetki pojazdu (`data/templates/`) i budowa tablicy *R-table*.
   * Implementacja głosowania w przestrzeni akumulatorów $(x_c, y_c, s)$ oraz selekcja maksimów (NMS), tak aby z mapy krawędzi sceny odseparować wyłącznie samochody.
@@ -78,6 +78,6 @@ Każdy członek zespołu pracuje na własnym branchu (`feature/nazwa-modulu`) i 
 ## 📋 Kamienie milowe (Checklista)
 
 - [x] Ekstrakcja klatek z nagrania wideo i wstępne testy filtracji krawędziowej.
-- [ ] Zamknięcie parametrów `preprocessing.py` (czytelne cechy auta od zderzaka wzwyż + macierz kątów $\varphi$).
+- [ ] Zamknięcie parametrów `preprocessing.py` (czytelne cechy auta od zderzaka wzwyż + macierz kątów $\varphi$ ).
 - [ ] Działająca autorska tablica *R-table* i głosowanie GHT w `ght_custom.py` (izolacja samych pojazdów ze sceny).
 - [ ] Nałożenie detekcji (prostokątów) na oryginalne nagranie wideo w `visualisation.py` i eksport klipu wynikowego.
