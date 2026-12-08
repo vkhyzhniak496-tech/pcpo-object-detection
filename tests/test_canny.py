@@ -16,7 +16,7 @@ def main():
         if frame_N % 10 == 0:
             frame = cv2.Canny(frame, 50, 150, apertureSize=3, L2gradient=True)
             cv2.imshow('Canny', frame)
-            if cv2.waitKey(1) & 0xFF == 27:  # ESC
+            if cv2.waitKey(1) & 0xFF == 27:  # ESC key to exit
                 break
 
     vid.release()
